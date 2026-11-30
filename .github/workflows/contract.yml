@@ -51,7 +51,7 @@ jobs:
       - name: Create contract test admin
         run: |
           uv run python project/manage.py migrate --noinput
-          TOKEN=$(uv run python project/manage.py shell -c '
+          TOKEN=$(uv run python project/manage.py shell --no-imports -c '
           import os
           from django.contrib.auth import get_user_model
           from blueflow import permissions
