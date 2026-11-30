@@ -1,0 +1,33 @@
+name: License
+
+on:
+  push:
+    branches: [develop, main]
+  pull_request:
+
+jobs:
+  license:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+
+      - name: Check license consistency (MIT)
+        shell: python
+        run: |
+          import sys, tomllib
+          from pathlib import Path
+          errors = []
+          if Path("LICENSE.md").read_text().splitlines()[0].strip() != "MIT License":
+              errors.append("LICENSE.md: first line must be 'MIT License'")
+          if tomllib.loads(Path("pyproject.toml").read_text())["project"].get("license") != "MIT":
+              errors.append("pyproject.toml: [project].license must be 'MIT'")
+          readme = Path("README.md").read_text()
+          if "SPDX-License-Identifier: MIT" not in readme or "(LICENSE.md)" not in readme:
+              errors.append("README.md: must contain 'SPDX-License-Identifier: MIT' and link to LICENSE.md")
+          for e in errors:
+              print(f"::error::{e}")
+          sys.exit(1 if errors else 0)
