@@ -1954,7 +1954,6 @@ components:
         external_keys:
           oneOf:
           - {}
-          - type: 'null'
         groups:
           type: array
           items:
