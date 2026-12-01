@@ -18,6 +18,16 @@ if not ALLOWED_HOSTS:
     raise exceptions.ImproperlyConfigured(msg)
 DEBUG = False
 
+MEDIA_ROOT = os.environ.get("MEDIA_ROOT", "/app/media")
+
+# TLS terminates at the proxy (Fly, load balancer); trust its forwarded scheme.
+SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+CSRF_TRUSTED_ORIGINS = [BASE_URL]  # noqa: F405
+# Set DJANGO_SECURE_COOKIES=false only for local plain-http runs.
+SESSION_COOKIE_SECURE = CSRF_COOKIE_SECURE = (
+    os.environ.get("DJANGO_SECURE_COOKIES", "true").lower() == "true"
+)
+
 MIDDLEWARE.insert(1, "whitenoise.middleware.WhiteNoiseMiddleware")  # noqa: F405
 
 STORAGES = {

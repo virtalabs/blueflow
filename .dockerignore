@@ -11,3 +11,14 @@ htmlcov
 .env
 *.md
 !README.md
+.mypy_cache
+.ruff_cache
+.github
+.claude
+.envrc
+*.log
+staticfiles
+data
+spikes
+docker
+contracts

@@ -22,6 +22,9 @@ build:
 build-prod:
   docker build --target prod .
 
+up-prod:
+  docker compose -f docker-compose.prod.yml up --build
+
 install:
   uv sync --all-extras
 
