@@ -26,8 +26,8 @@ jobs:
           target: prod
           tags: |
             virtalabsinc/blueflow:latest
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=prod
+          cache-to: type=gha,mode=max,scope=prod
 
       - name: Build and push dev image
         uses: docker/build-push-action@v7
@@ -36,6 +36,6 @@ jobs:
           target: develop
           tags: |
             virtalabsinc/blueflow:dev
-          cache-from: type=gha
-          cache-to: type=gha,mode=max
+          cache-from: type=gha,scope=dev
+          cache-to: type=gha,mode=max,scope=dev
 

@@ -7,7 +7,7 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-blueflow}
       POSTGRES_USER: ${POSTGRES_USER:-blueflow}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-blueflow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
     volumes:
       - postgres_data:/var/lib/postgresql/data
     healthcheck:
@@ -25,7 +25,10 @@ services:
     env_file: .env
     environment:
       DJANGO_SETTINGS_MODULE: project.settings.production
-      DATABASE_URL: postgresql://${POSTGRES_USER:-blueflow}:${POSTGRES_PASSWORD:-blueflow}@db:5432/${POSTGRES_DB:-blueflow}
+      # Credentials go via libpq's PGUSER/PGPASSWORD so the password never needs URL-escaping.
+      DATABASE_URL: postgresql://db:5432/${POSTGRES_DB:-blueflow}
+      PGUSER: ${POSTGRES_USER:-blueflow}
+      PGPASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set in .env}
     volumes:
       - media:/app/media
     ports:
