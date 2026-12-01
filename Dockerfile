@@ -46,7 +46,7 @@ CMD ["python", "project/manage.py", "runserver", "0.0.0.0:8000"]
 # =========================
 FROM base AS prod
 
-# Deps layer only invalidates when pyproject.toml/uv.lock change
+# Deps layer rebuilds on pyproject.toml/uv.lock or base-stage changes, not on source edits
 RUN uv sync --frozen --no-install-project --extra prod
 
 COPY blueflow/ ./blueflow/
