@@ -21,15 +21,20 @@ def test_blueflow_initial_migration_applies(migrator):
 
 
 def test_apitoken_migration_round_trip(migrator):
-    """0017 drops authtoken_token; reversing it leaves an empty usable table."""
+    """Reversing 0017 leaves an empty usable table; reapplying drops a populated one."""
     from django.db import connection  # noqa: PLC0415
 
     migrator.apply_initial_migration(("blueflow", "0017_apitoken"))
-    assert "authtoken_token" not in connection.introspection.table_names()
-
-    migrator.apply_tested_migration(
+    state = migrator.apply_tested_migration(
         ("blueflow", "0016_alter_networkinterface_network_and_more")
     )
+    user = state.apps.get_model("auth", "User").objects.create(username="legacy")
     with connection.cursor() as cursor:
         cursor.execute("SELECT count(*) FROM authtoken_token")
         assert cursor.fetchone() == (0,)
+        cursor.execute(
+            "INSERT INTO authtoken_token VALUES ('legacy-key', now(), %s)", [user.pk]
+        )
+
+    migrator.apply_tested_migration(("blueflow", "0017_apitoken"))
+    assert "authtoken_token" not in connection.introspection.table_names()
