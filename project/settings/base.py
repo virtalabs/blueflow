@@ -54,7 +54,6 @@ INSTALLED_APPS = [
     "django_filters",
     "netfields",
     "rest_framework",
-    "rest_framework.authtoken",
     "drf_spectacular",
     "simple_history",
 ]
@@ -92,7 +91,7 @@ TEMPLATES = [
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": [
-        "rest_framework.authentication.TokenAuthentication",
+        "blueflow.authentication.HashedTokenAuthentication",
         "rest_framework.authentication.SessionAuthentication",
     ],
     "DEFAULT_SCHEMA_CLASS": "blueflow.spectacular.BlueflowSpectacularAutoSchema",

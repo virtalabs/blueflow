@@ -10,6 +10,7 @@ from .interface import NetworkInterface
 from .network import Cidr, Network
 from .request import Request, SystemRequest
 from .tag import AssetTag, Tag
+from .token import ApiToken
 from .usage import DayOfWeek, Usage
 from .viper import ViperWebhookJob, ViperWebhookRequest
 
@@ -17,6 +18,7 @@ __all__ = [
     "PORT_MAX",
     "PORT_MIN",
     "PROTOCOL_MAX_LENGTH",
+    "ApiToken",
     "Asset",
     "AssetCustomField",
     "AssetCustomFieldName",

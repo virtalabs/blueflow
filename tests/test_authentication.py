@@ -2,9 +2,10 @@
 
 import pytest
 from django.contrib import auth
-from rest_framework.authtoken import models as rf_models
+from django.core import management
+from rest_framework import test as rf_test
 
-from blueflow import permissions
+from blueflow import models, permissions
 from blueflow.tests import factories
 
 ROUTER_PREFIXES = (
@@ -58,6 +59,21 @@ def test_authenticated_not_401(client, method, path):
 
 
 LOGIN_URL = "/api/auth/login/"
+TOKEN_URL = "/api/api-token-auth/"  # noqa: S105
+
+
+def _assert_issued(response, user):
+    """Check the response token is stored only as its digest, for this user."""
+    raw = response.json()["token"]
+    tok = models.ApiToken.objects.get(digest=models.ApiToken.hash(raw))
+    assert tok.user == user
+    assert raw not in tok.digest
+
+
+def _token_get(raw):
+    client = rf_test.APIClient()
+    client.credentials(HTTP_AUTHORIZATION=f"Token {raw}")
+    return client.get("/api/assets/")
 
 
 def _login(client, **payload):
@@ -69,7 +85,7 @@ def test_login_user_returns_token(client):
     user = factories.make_user()
     response = _login(client, username="testuser", password="testpass")
     assert response.status_code == 200
-    assert response.json() == {"token": rf_models.Token.objects.get(user=user).key}
+    _assert_issued(response, user)
 
 
 def test_login_superuser_returns_token(client):
@@ -77,7 +93,7 @@ def test_login_superuser_returns_token(client):
     user = factories.make_superuser()
     response = _login(client, username="admin", password="adminpass")
     assert response.status_code == 200
-    assert response.json() == {"token": rf_models.Token.objects.get(user=user).key}
+    _assert_issued(response, user)
 
 
 def test_login_wrong_password_returns_401(client):
@@ -195,7 +211,7 @@ def test_register_role_assigns_groups(registrar, role, expected):
     response = _register(registrar, username="newuser", password="newpass", role=role)
     assert response.status_code == 200
     user = auth.get_user_model().objects.get(username="newuser")
-    assert response.json() == {"token": rf_models.Token.objects.get(user=user).key}
+    _assert_issued(response, user)
     assert _groups(user) == expected
 
 
@@ -211,7 +227,9 @@ def test_register_password_allows_login(registrar):
     registered = _register(registrar, username="newuser", password="newpass")
     response = _login(registrar, username="newuser", password="newpass")
     assert response.status_code == 200
-    assert response.json() == registered.json()
+    user = auth.get_user_model().objects.get(username="newuser")
+    _assert_issued(registered, user)
+    _assert_issued(response, user)
 
 
 @pytest.mark.parametrize(
@@ -247,3 +265,59 @@ def test_register_duplicate_username_returns_400(registrar):
     assert response.status_code == 400
     assert "username" in response.json()
     assert auth.get_user_model().objects.filter(username="newuser").count() == 1
+
+
+# ---------------------------------------------------------------------------
+# Hashed API tokens
+# ---------------------------------------------------------------------------
+
+
+def test_obtain_token_returns_working_token(client):
+    """/api-token-auth/ keeps the {token} contract and the token authenticates."""
+    user = factories.make_user()
+    response = client.post(
+        TOKEN_URL,
+        {"username": "testuser", "password": "testpass"},
+        content_type="application/json",
+    )
+    assert response.status_code == 200
+    _assert_issued(response, user)
+    assert _token_get(response.json()["token"]).status_code == 200
+
+
+def test_obtain_token_bad_password_returns_400(client):
+    """Bad credentials keep DRF's 400, which the console relies on."""
+    factories.make_user()
+    response = client.post(
+        TOKEN_URL,
+        {"username": "testuser", "password": "wrongpass"},
+        content_type="application/json",
+    )
+    assert response.status_code == 400
+
+
+def test_each_login_issues_independent_token(client):
+    """A new login must not revoke earlier tokens (e.g. a scanner's)."""
+    factories.make_user()
+    first = _login(client, username="testuser", password="testpass").json()["token"]
+    second = _login(client, username="testuser", password="testpass").json()["token"]
+    assert first != second
+    assert _token_get(first).status_code == 200
+    assert _token_get(second).status_code == 200
+
+
+def test_unknown_and_inactive_tokens_rejected(db):
+    """Garbage tokens and tokens of inactive users get 401."""
+    user = factories.make_user()
+    raw = models.ApiToken.issue(user)
+    assert _token_get("0" * 40).status_code == 401
+    user.is_active = False
+    user.save()
+    assert _token_get(raw).status_code == 401
+
+
+def test_issue_token_command_prints_working_token(db, capsys):
+    """manage.py issue_token <user> prints a token that authenticates."""
+    factories.make_user()
+    management.call_command("issue_token", "testuser")
+    assert _token_get(capsys.readouterr().out.strip()).status_code == 200
