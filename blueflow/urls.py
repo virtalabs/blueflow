@@ -2,7 +2,6 @@
 
 from django import urls
 from drf_spectacular.views import SpectacularAPIView
-from rest_framework.authtoken import views as authview
 from rest_framework.routers import DefaultRouter
 
 from . import views
@@ -32,7 +31,7 @@ urlpatterns = [
     urls.path("", urls.include(router.urls)),
     urls.path("schema/", SpectacularAPIView.as_view(), name="schema"),
     urls.path("docs/", scalar_viewer, name="api-docs"),
-    urls.path("api-token-auth/", authview.obtain_auth_token, name="auth-token"),
+    urls.path("api-token-auth/", views.ObtainTokenView.as_view(), name="auth-token"),
     urls.path("network/topology/", views.Topology.as_view(), name="topology"),
     urls.path("network/telemetry/", views.Telemetry.as_view(), name="telemetry"),
     urls.path("csv/", views.CsvView.as_view(), name="csv"),

@@ -8,7 +8,6 @@ from dataclasses import dataclass
 import pytest
 from django.test import override_settings
 from model_bakery import baker
-from rest_framework.authtoken.models import Token
 from rest_framework.test import APIClient
 
 from blueflow import models
@@ -56,9 +55,8 @@ def custom_field_edit_client(admin_client):
 def token_auth_client(db):
     """Return API client authenticated via Token header."""
     user = make_superuser(username="scanner")
-    token, _ = Token.objects.get_or_create(user=user)
     client = APIClient()
-    client.credentials(HTTP_AUTHORIZATION=f"Token {token.key}")
+    client.credentials(HTTP_AUTHORIZATION=f"Token {models.ApiToken.issue(user)}")
     return client
 
 
