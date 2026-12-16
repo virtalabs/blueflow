@@ -13,5 +13,10 @@ class Command(base.BaseCommand):
         parser.add_argument("username")
 
     def handle(self, *_, **options) -> None:
-        user = auth.get_user_model().objects.get(username=options["username"])
+        User = auth.get_user_model()  # noqa: N806
+        try:
+            user = User.objects.get(username=options["username"], is_active=True)
+        except User.DoesNotExist:
+            msg = f"No active user {options['username']!r}"
+            raise base.CommandError(msg) from None
         self.stdout.write(tokens.ApiToken.issue(user))

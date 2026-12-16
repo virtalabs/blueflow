@@ -296,11 +296,13 @@ def test_obtain_token_bad_password_returns_400(client):
     assert response.status_code == 400
 
 
-def test_each_login_issues_independent_token(client):
+@pytest.mark.parametrize("url", [LOGIN_URL, TOKEN_URL])
+def test_each_login_issues_independent_token(client, url):
     """A new login must not revoke earlier tokens (e.g. a scanner's)."""
     factories.make_user()
-    first = _login(client, username="testuser", password="testpass").json()["token"]
-    second = _login(client, username="testuser", password="testpass").json()["token"]
+    creds = {"username": "testuser", "password": "testpass"}
+    first = client.post(url, creds, content_type="application/json").json()["token"]
+    second = client.post(url, creds, content_type="application/json").json()["token"]
     assert first != second
     assert _token_get(first).status_code == 200
     assert _token_get(second).status_code == 200
@@ -321,3 +323,13 @@ def test_issue_token_command_prints_working_token(db, capsys):
     factories.make_user()
     management.call_command("issue_token", "testuser")
     assert _token_get(capsys.readouterr().out.strip()).status_code == 200
+
+
+def test_issue_token_command_rejects_inactive_user(db):
+    """No token is printed for a user whose tokens would be rejected."""
+    user = factories.make_user()
+    user.is_active = False
+    user.save()
+    with pytest.raises(management.CommandError):
+        management.call_command("issue_token", "testuser")
+    assert not models.ApiToken.objects.exists()

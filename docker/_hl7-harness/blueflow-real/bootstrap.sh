@@ -25,9 +25,8 @@ from django.contrib.auth.models import User
 user, _ = User.objects.get_or_create(
     username='zeek-harness', defaults={'is_staff': True}
 )
-from rest_framework.authtoken.models import Token
-token, _ = Token.objects.get_or_create(user=user)
-print(token.key)
+from blueflow.models import ApiToken
+print(ApiToken.issue(user))
 " 2>/dev/null | tail -1)
 
 if [ -z "$TOKEN" ]; then

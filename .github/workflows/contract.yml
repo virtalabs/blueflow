@@ -46,8 +46,7 @@ jobs:
       - name: Install Prism
         run: npm install --global @stoplight/prism-cli@5.16.0
 
-      # throwaway DB, so the test admin is created here; the post_save signal
-      # gives it a DRF token
+      # throwaway DB, so the test admin is created here and issued a token
       - name: Create contract test admin
         run: |
           uv run python project/manage.py migrate --noinput
@@ -55,11 +54,12 @@ jobs:
           import os
           from django.contrib.auth import get_user_model
           from blueflow import permissions
+          from blueflow.models import ApiToken
           user = get_user_model().objects.create_user(
               os.environ["BLUEFLOW_USERNAME"], password=os.environ["BLUEFLOW_PASSWORD"]
           )
           permissions.IsAdmin.make_admin(user)
-          print(user.auth_token.key)')
+          print(ApiToken.issue(user))')
           echo "::add-mask::$TOKEN"
           echo "BLUEFLOW_API_TOKEN=$TOKEN" >> "$GITHUB_ENV"
 

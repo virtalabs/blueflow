@@ -39,8 +39,16 @@ class Migration(migrations.Migration):
         ),
         # rest_framework.authtoken stored raw keys; drop them so no DB read or
         # backup holds usable credentials. Users must log in / re-issue tokens.
+        # Reverse recreates an empty DRF-compatible table so the old code runs;
+        # the dropped tokens themselves are gone for good.
         migrations.RunSQL(
-            "DROP TABLE IF EXISTS authtoken_token CASCADE",
-            reverse_sql=migrations.RunSQL.noop,
+            "DROP TABLE IF EXISTS authtoken_token",
+            reverse_sql=(
+                "CREATE TABLE IF NOT EXISTS authtoken_token ("
+                " key varchar(40) PRIMARY KEY,"
+                " created timestamp with time zone NOT NULL,"
+                " user_id integer NOT NULL UNIQUE"
+                " REFERENCES auth_user (id) DEFERRABLE INITIALLY DEFERRED)"
+            ),
         ),
     ]
